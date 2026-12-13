@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money Tracker</title>
+<meta name="claude:search" content="A simple personal money tracker in Nepalese Rupees. Add income and expenses with categories and dates, see total balance, income and expenses, edit or delete transactions, and download a PDF report. Clean, mobile-friendly budget and expense tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6f8;--card:#fff;--text:#1a2230;--muted:#667085;--line:#e4e7ec;--green:#12a150;--green-bg:#e6f6ed;--red:#e03131;--red-bg:#fdeaea;--blue:#2457d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161c;--card:#1b212b;--text:#eef1f5;--muted:#9aa4b2;--line:#2c3440;--green:#3ddc84;--green-bg:#17301f;--red:#ff6b6b;--red-bg:#3a1c1c;--blue:#7ea2ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161c;--card:#1b212b;--text:#eef1f5;--muted:#9aa4b2;--line:#2c3440;--green:#3ddc84;--green-bg:#17301f;--red:#ff6b6b;--red-bg:#3a1c1c;--blue:#7ea2ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.bal{text-align:center}
+.bal small{color:var(--muted);font-size:14px}
+.bal .big{font-size:40px;font-weight:800;margin:4px 0 14px;word-break:break-word}
+.row{display:flex;gap:10px}
+.box{flex:1;border-radius:12px;padding:10px 12px}
+.box small{display:block;font-size:13px;color:var(--muted)}
+.box b{font-size:18px;word-break:break-word}
+.inc{background:var(--green-bg)}.inc b{color:var(--green)}
+.exp{background:var(--red-bg)}.exp b{color:var(--red)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;padding:12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--text);font-size:16px;font-weight:700;cursor:pointer}
+.tab.on.i{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.tab.on.e{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff;cursor:pointer}
+.btn.i{background:var(--green)}.btn.e{background:var(--red)}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);margin-top:8px}
+.btn.pdf{background:var(--blue);margin-top:0;width:auto;padding:10px 14px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.head h2{font-size:17px;margin:0}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.tx:first-of-type{border-top:0}
+.tx .d{font-weight:600;word-break:break-word}
+.tx .m{font-size:13px;color:var(--muted)}
+.tx .a{font-weight:800;white-space:nowrap;text-align:right}
+.tx .a.i{color:var(--green)}.tx .a.e{color:var(--red)}
+.acts{margin-top:4px}
+.acts button{background:none;border:0;color:var(--muted);font-size:13px;padding:4px 6px;cursor:pointer;text-decoration:underline}
+.acts button.sure{color:var(--red);font-weight:700}
+.empty{color:var(--muted);text-align:center;padding:18px 0}
+.note{font-size:13px;color:var(--muted);text-align:center;margin-top:6px;min-height:18px}
+.err{color:var(--red);font-size:14px;margin-top:8px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💰 My Money Tracker</h1>
+
+  <div class="card bal">
+    <small>Total Balance</small>
+    <div class="big" id="bal">Rs. 0</div>
+    <div class="row">
+      <div class="box inc"><small>Total Income</small><b id="tin">Rs. 0</b></div>
+      <div class="box exp"><small>Total Expenses</small><b id="tex">Rs. 0</b></div>
+    </div>
+  </div>
+
+  <div class="card" id="formCard">
+    <div class="tabs">
+      <button class="tab i on" id="tabI" type="button">+ Income</button>
+      <button class="tab e" id="tabE" type="button">− Expense</button>
+    </div>
+    <label for="amt">Amount (Rs.)</label>
+    <input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 500">
+    <label for="desc">Description</label>
+    <input id="desc" type="text" maxlength="80" placeholder="e.g. Salary, Lunch, Bus fare">
+    <div id="catWrap" hidden>
+      <label for="cat">Category</label>
+      <select id="cat">
+        <option>Food</option><option>Transport</option><option>Shopping</option>
+        <option>Education</option><option>Bills</option><option>Other</option>
+      </select>
+    </div>
+    <label for="date">Date</label>
+    <input id="date" type="date">
+    <div class="err" id="err"></div>
+    <button class="btn i" id="save" type="button">Save Income</button>
+    <button class="btn ghost" id="cancel" type="button" hidden>Cancel editing</button>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <h2>Transaction History</h2>
+      <button class="btn pdf" id="pdf" type="button">Download PDF</button>
+    </div>
+    <div id="list"></div>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+  var KEY="moneytracker:v1", tx=[], type="income", editId=null, pendingDel=null, downloads=null;
+  var $=function(id){return document.getElementById(id)};
+
+  function load(){ try{ var r=localStorage.getItem(KEY); tx=r?JSON.parse(r):[]; if(!Array.isArray(tx)) tx=[]; }catch(e){ tx=[]; } }
+  function persist(){ try{ localStorage.setItem(KEY,JSON.stringify(tx)); }catch(e){ $("note").textContent="Could not save on this device."; } }
+  function money(n){ return "Rs. "+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2}); }
+  function today(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function niceDate(s){ var p=s.split("-"); var d=new Date(+p[0],+p[1]-1,+p[2]); return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
+
+  function setType(t){
+    type=t;
+    $("tabI").className="tab i"+(t==="income"?" on":"");
+    $("tabE").className="tab e"+(t==="expense"?" on":"");
+    $("catWrap").hidden=(t!=="expense");
+    var b=$("save"); b.className="btn "+(t==="income"?"i":"e");
+    b.textContent=(editId?"Update ":"Save ")+(t==="income"?"Income":"Expense");
+  }
+
+  function totals(){
+    var i=0,e=0;
+    tx.forEach(function(t){ if(t.type==="income") i+=t.amount; else e+=t.amount; });
+    return {i:i,e:e,b:i-e};
+  }
+
+  function render(){
+    var t=totals(), bal=$("bal");
+    bal.textContent=(t.b<0?"−":"")+money(Math.abs(t.b));
+    bal.style.color=t.b<0?"var(--red)":"var(--text)";
+    $("tin").textContent=money(t.i); $("tex").textContent=money(t.e);
+    var list=$("list"); list.textContent="";
+    if(!tx.length){ var em=document.createElement("div"); em.className="empty"; em.textContent="No transactions yet. Add your first income or expense above."; list.appendChild(em); return; }
+    tx.slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:b.id-a.id; }).forEach(function(x){
+      var k=x.type==="income"?"i":"e";
+      var row=document.createElement("div"); row.className="tx";
+      var left=document.createElement("div");
+      var d=document.createElement("div"); d.className="d"; d.textContent=x.desc||"(no description)";
+      var m=document.createElement("div"); m.className="m"; m.textContent=niceDate(x.date)+" · "+(x.type==="income"?"Income":"Expense — "+x.category);
+      var acts=document.createElement("div"); acts.className="acts";
+      var ed=document.createElement("button"); ed.type="button"; ed.textContent="Edit"; ed.onclick=function(){ startEdit(x.id); };
+      var del=document.createElement("button"); del.type="button";
+      var sure=pendingDel===x.id; del.textContent=sure?"Tap again to delete":"Delete"; if(sure) del.className="sure";
+      del.onclick=function(){ if(pendingDel===x.id){ tx=tx.filter(function(y){return y.id!==x.id}); pendingDel=null; if(editId===x.id) resetForm(); persist(); } else { pendingDel=x.id; } render(); };
+      acts.appendChild(ed); acts.appendChild(del);
+      left.appendChild(d); left.appendChild(m); left.appendChild(acts);
+      var a=document.createElement("div"); a.className="a "+k; a.textContent=(k==="i"?"+ ":"− ")+money(x.amount);
+      row.appendChild(left); row.appendChild(a); list.appendChild(row);
+    });
+  }
+
+  function resetForm(){
+    editId=null; $("amt").value=""; $("desc").value=""; $("cat").value="Food"; $("date").value=today();
+    $("cancel").hidden=true; $("err").textContent=""; setType(type);
+  }
+
+  function startEdit(id){
+    var x=tx.filter(function(y){return y.id===id})[0]; if(!x) return;
+    editId=id; pendingDel=null; type=x.type;
+    $("amt").value=x.amount; $("desc").value=x.desc; $("date").value=x.date;
+    if(x.type==="expense") $("cat").value=x.category;
+    $("cancel").hidden=false; setType(type); render();
+    $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function save(){
+    var amount=parseFloat($("amt").value), desc=$("desc").value.trim(), date=$("date").value;
+    if(!(amount>0)){ $("err").textContent="Please enter an amount greater than 0."; return; }
+    if(!date){ $("err").textContent="Please select a date."; return; }
+    var rec={type:type,amount:Math.round(amount*100)/100,desc:desc,date:date,category:type==="expense"?$("cat").value:""};
+    if(editId){ tx=tx.map(function(y){ if(y.id===editId){ rec.id=y.id; return rec; } return y; }); }
+    else { rec.id=Date.now(); tx.push(rec); }
+    pendingDel=null; persist(); resetForm(); render();
+    $("note").textContent="Saved ✓"; setTimeout(function(){ $("note").textContent=""; },2000);
+  }
+
+  function makePdf(){
+    if(!window.jspdf){ $("note").textContent="PDF tool could not load. Check your connection."; return; }
+    if(!tx.length){ $("note").textContent="Add a transaction first."; return; }
+    var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}), t=totals(), y=20;
+    doc.setFontSize(20); doc.text("Money Tracker Report",15,y); y+=8;
+    doc.setFontSize(10); doc.setTextColor(110); doc.text("Generated on "+niceDate(today()),15,y); y+=10;
+    doc.setTextColor(0); doc.setFontSize(12);
+    doc.setTextColor(18,161,80); doc.text("Total Income:   "+money(t.i),15,y); y+=7;
+    doc.setTextColor(224,49,49); doc.text("Total Expenses: "+money(t.e),15,y); y+=7;
+    doc.setTextColor(0); doc.setFontSize(14); doc.text("Final Balance:  "+(t.b<0?"-":"")+money(Math.abs(t.b)),15,y); y+=10;
+    function header(){
+      doc.setFontSize(10); doc.setFillColor(238,240,243); doc.rect(15,y-5,180,8,"F"); doc.setTextColor(0);
+      doc.text("Date",17,y); doc.text("Type",47,y); doc.text("Category",70,y); doc.text("Description",100,y); doc.text("Amount",193,y,{align:"right"}); y+=8;
+    }
+    header();
+    tx.slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:a.id-b.id; }).forEach(function(x){
+      var lines=doc.splitTextToSize(x.desc||"-",62), h=Math.max(6,lines.length*5);
+      if(y+h>280){ doc.addPage(); y=20; header(); }
+      doc.setTextColor(0); doc.text(niceDate(x.date),17,y);
+      doc.text(x.type==="income"?"Income":"Expense",47,y);
+      doc.text(x.type==="income"?"-":x.category,70,y);
+      doc.text(lines,100,y);
+      if(x.type==="income") doc.setTextColor(18,161,80); else doc.setTextColor(224,49,49);
+      doc.text((x.type==="income"?"+ ":"- ")+money(x.amount),193,y,{align:"right"});
+      doc.setDrawColor(228,231,236); doc.line(15,y+h-3.5,195,y+h-3.5);
+      y+=h;
+    });
+    if(!downloads){ $("note").textContent="Downloads are not available in this view."; return; }
+    downloads.save({filename:"money-report-"+today()+".pdf",data:doc.output("arraybuffer")}).then(function(){
+      $("note").textContent="PDF saved ✓";
+    }).catch(function(e){
+      $("note").textContent=(e&&e.code==="declined")?"Download cancelled.":"Could not save the PDF here.";
+    });
+  }
+
+  $("tabI").onclick=function(){ setType("income"); };
+  $("tabE").onclick=function(){ setType("expense"); };
+  $("save").onclick=save;
+  $("cancel").onclick=resetForm;
+  $("pdf").onclick=makePdf;
+  ["amt","desc","date"].forEach(function(id){ $(id).addEventListener("keydown",function(e){ if(e.key==="Enter") save(); }); });
+
+  load(); $("date").value=today(); setType("income"); render();
+  if(window.claude&&window.claude.use){ window.claude.use("downloads").then(function(d){ downloads=d; if(!d) $("pdf").title="Downloads not available here"; }).catch(function(){}); }
+})();
+</script>
+</body>
+</html>
